@@ -83,10 +83,13 @@ if ($outDir -and -not (Test-Path -LiteralPath $outDir)) {
 [System.IO.File]::WriteAllText($OutputPath, $html, [System.Text.UTF8Encoding]::new($false))
 Save-RunState -Path $StateFile -CommitSha $toSha
 
-$totalDel = ($files | Measure-Object -Property realRemoved -Sum).Sum
-$totalDup = ($files | Measure-Object -Property duplicateRemoved -Sum).Sum
-$totalMov = ($files | Measure-Object -Property movedOld -Sum).Sum
-$totalAdd = ($files | Measure-Object -Property realAdded -Sum).Sum
+$totalDel = 0; $totalDup = 0; $totalMov = 0; $totalAdd = 0
+foreach ($f in $files) {
+    $totalDel += $f.realRemoved
+    $totalDup += $f.duplicateRemoved
+    $totalMov += $f.movedOld
+    $totalAdd += $f.realAdded
+}
 
 Write-Output "RealRemoved: $totalDel | DuplicateRemoved: $totalDup | Moved: $totalMov | Added: $totalAdd | Output: $OutputPath"
 

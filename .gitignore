@@ -1,0 +1,4 @@
+*.html
+logs/
+state.json
+.vscode/

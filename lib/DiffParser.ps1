@@ -3,7 +3,8 @@ function Invoke-GitColorMovedDiff {
     param(
         [Parameter(Mandatory)][string]$RepoPath,
         [Parameter(Mandatory)][string]$FromRef,
-        [Parameter(Mandatory)][string]$ToRef
+        [Parameter(Mandatory)][string]$ToRef,
+        [string[]]$ExcludePath = @()
     )
 
     [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
@@ -27,6 +28,16 @@ function Invoke-GitColorMovedDiff {
         '--color-moved-ws=allow-indentation-change',
         $FromRef, $ToRef
     )
+
+    $cleanExcludes = @($ExcludePath | ForEach-Object {
+        ($_ -replace '\\', '/').Trim() -replace '^\./+', '' -replace '/+$', ''
+    } | Where-Object { $_ })
+    if ($cleanExcludes.Count -gt 0) {
+        $gitArgs += @('--', '.')
+        foreach ($p in $cleanExcludes) {
+            $gitArgs += ":(exclude)$p"
+        }
+    }
 
     $lines = & git @gitArgs
     if ($LASTEXITCODE -ne 0) {

@@ -13,6 +13,7 @@ I built `git-real-deletions` so I can review daily changes in my personal knowle
 - **Real deletions first:** Hides additions, cross-file moved blocks, context lines, and `@@` headers by default — toggle any of them back on with one click in the HTML report.
 - **Cross-file move detection:** Uses Git's built-in `--color-moved=dimmed-zebra` engine (`-M --color-moved-ws=allow-indentation-change`) to detect text blocks relocated across different files.
 - **Optional repo duplicate check (`-CheckRepoDuplicates`):** Detects deleted lines that still exist elsewhere in the current repository (e.g. when deleting an old duplicate note that was already merged earlier).
+- **Optional path exclusions (`-ExcludePath`):** Skip specific folders or paths (comma-separated or repeated) and show a clear notice at the top of the report.
 - **Incremental daily runs (`-StateFile` + `-OpenBrowser`):** Tracks the last checked commit and only opens the report in your browser when actual deletions occurred.
 
 ## Requirements
@@ -51,6 +52,7 @@ pwsh -NoProfile -File .\scripts\Register-DailyTask.ps1 -TaskName "GitRealDeletio
 
 ## In Testing
 
+- Added `-ExcludePath` support to exclude specific folders/paths from the diff report and display an exclusion notice in the header.
 - Initial public release (`v0.1`) with cross-file move filtering, optional repo-wide duplicate detection, self-contained HTML viewer, and Windows Task Scheduler registration.
 
 ## More Tools

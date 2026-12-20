@@ -5,7 +5,8 @@ param(
     [string]$Time = '17:00',
     [string]$StateFile,
     [string]$OutputPath,
-    [switch]$CheckRepoDuplicates
+    [switch]$CheckRepoDuplicates,
+    [string[]]$ExcludePath = @()
 )
 
 $ErrorActionPreference = 'Stop'
@@ -39,6 +40,8 @@ $argParts = @(
 if ($StateFile) { $argParts += @('-StateFile', """$StateFile""") }
 if ($OutputPath) { $argParts += @('-OutputPath', """$OutputPath""") }
 if ($CheckRepoDuplicates) { $argParts += '-CheckRepoDuplicates' }
+$cleanExcludes = @($ExcludePath | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+if ($cleanExcludes.Count -gt 0) { $argParts += @('-ExcludePath', """$($cleanExcludes -join ',')""") }
 
 $action = New-ScheduledTaskAction -Execute 'C:\Windows\System32\conhost.exe' -Argument ($argParts -join ' ') -WorkingDirectory $repoRoot
 $trigger = New-ScheduledTaskTrigger -Daily -At $Time

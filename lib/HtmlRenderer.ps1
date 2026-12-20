@@ -3,7 +3,8 @@ function Render-RealDeletionsHtml {
     param(
         [AllowEmptyCollection()][object[]]$Files = @(),
         [string]$Title = 'Git Real Deletions',
-        [string]$Subtitle = ''
+        [string]$Subtitle = '',
+        [string[]]$ExcludedPaths = @()
     )
 
     $totalDel = 0; $totalAdd = 0; $totalMovOld = 0; $totalMovNew = 0; $totalDup = 0; $pureMove = 0
@@ -25,7 +26,7 @@ function Render-RealDeletionsHtml {
 :root{--bg:#0f1117;--surf:#161b22;--surf2:#1f2530;--bd:#2d333b;--fg:#e6edf3;--mut:#8b949e;--add-bg:rgba(46,160,67,.16);--add-fg:#7ee787;--del-bg:rgba(248,81,73,.16);--del-fg:#ffa198;--movo-bg:rgba(163,113,247,.14);--movo-fg:#d2a8ff;--movn-bg:rgba(56,189,248,.14);--movn-fg:#79c0ff;--dup-bg:rgba(210,153,34,.15);--dup-fg:#e3b341;--acc:#58a6ff}
 *{box-sizing:border-box}body{margin:0;padding:24px;background:var(--bg);color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;line-height:1.45}
 .container{max-width:1200px;margin:0 auto}header,.toolbar{background:var(--surf);border:1px solid var(--bd);border-radius:10px;padding:14px 20px;margin-bottom:16px}
-h1{margin:0 0 4px;font-size:1.25rem}.sub{color:var(--mut);font-size:.92rem;margin-bottom:12px}.pills{display:flex;flex-wrap:wrap;gap:8px}
+h1{margin:0 0 4px;font-size:1.25rem}.sub{color:var(--mut);font-size:.92rem;margin-bottom:12px}.notice{margin-bottom:12px;padding:7px 12px;border-radius:6px;border:1px solid var(--bd);background:var(--surf2);color:var(--mut);font-size:.86rem}.pills{display:flex;flex-wrap:wrap;gap:8px}
 .pill{font-size:.84rem;padding:4px 10px;border-radius:999px;border:1px solid var(--bd);background:var(--surf2)}
 .pill-del{color:var(--del-fg);border-color:rgba(248,81,73,.4)}.pill-add{color:var(--add-fg);border-color:rgba(46,160,67,.4)}.pill-mov{color:var(--movn-fg);border-color:rgba(56,189,248,.35)}.pill-dup{color:var(--dup-fg);border-color:rgba(210,153,34,.4)}
 .toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:10px;z-index:10}
@@ -45,6 +46,9 @@ body.hide-added .line-added,body.hide-moved .line-moved-old,body.hide-moved .lin
     [void]$sb.AppendLine('</style></head><body class="hide-added hide-moved hide-context hide-duplicates"><div class="container"><header>')
     [void]$sb.AppendLine("<h1>$(& $enc $Title)</h1>")
     if ($Subtitle) { [void]$sb.AppendLine("<div class=""sub"">$(& $enc $Subtitle)</div>") }
+    if ($ExcludedPaths -and $ExcludedPaths.Count -gt 0) {
+        [void]$sb.AppendLine("<div class=""notice"">Excluded from this report: $(& $enc ($ExcludedPaths -join ', '))</div>")
+    }
     [void]$sb.AppendLine('<div class="pills">')
     [void]$sb.AppendLine("<span class=""pill pill-del"">-$totalDel real deletions</span>")
     [void]$sb.AppendLine("<span class=""pill pill-add"">+$totalAdd additions hidden</span>")

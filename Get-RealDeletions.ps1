@@ -5,6 +5,7 @@ param(
     [string]$ToRef = 'HEAD',
     [string]$StateFile,
     [switch]$CheckRepoDuplicates,
+    [string[]]$ExcludePath = @(),
     [string]$OutputPath = (Join-Path ([IO.Path]::GetTempPath()) 'git-real-deletions.html'),
     [switch]$OpenBrowser,
     [switch]$AlwaysOpen
@@ -63,7 +64,8 @@ if ($fromSha -eq $toSha) {
     exit 0
 }
 
-$rawLines = Invoke-GitColorMovedDiff -RepoPath $resolvedRepo -FromRef $fromSha -ToRef $toSha
+$normalizedExcludes = @($ExcludePath | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+$rawLines = Invoke-GitColorMovedDiff -RepoPath $resolvedRepo -FromRef $fromSha -ToRef $toSha -ExcludePath $normalizedExcludes
 $files = Parse-ColorMovedDiff -Lines $rawLines
 if ($CheckRepoDuplicates) {
     $files = Mark-RepoDuplicates -Files $files -RepoPath $resolvedRepo
@@ -74,7 +76,7 @@ $shortFrom = $fromSha.Substring(0, 7)
 $shortTo = $toSha.Substring(0, 7)
 $title = "Git Real Deletions: $repoName ($shortFrom..$shortTo)"
 $subtitle = (& git -C $resolvedRepo log -1 --format=%s $toSha)
-$html = Render-RealDeletionsHtml -Files $files -Title $title -Subtitle $subtitle
+$html = Render-RealDeletionsHtml -Files $files -Title $title -Subtitle $subtitle -ExcludedPaths $normalizedExcludes
 
 $outDir = Split-Path -Parent $OutputPath
 if ($outDir -and -not (Test-Path -LiteralPath $outDir)) {

@@ -98,11 +98,18 @@ function Test-RenderRealDeletionsHtml {
     Assert-Equals -TestName 'Test-RenderHtml:PreWrapOnDiffLine' -Expected $true -Actual ($html.Contains('.diff-line{padding:1px 14px;white-space:pre-wrap;'))
     Assert-Equals -TestName 'Test-RenderHtml:HtmlEncodedScript' -Expected $true -Actual ($html.Contains('-deleted &lt;script&gt;'))
     Assert-Equals -TestName 'Test-RenderHtml:FourCheckboxes' -Expected $true -Actual ($html.Contains('toggleAdded') -and $html.Contains('toggleMoved') -and $html.Contains('toggleDuplicates') -and $html.Contains('toggleContext'))
+    Assert-Equals -TestName 'Test-RenderHtml:NoExcludedNoticeByDefault' -Expected $false -Actual ($html.Contains('Excluded from this report:'))
+}
+
+function Test-ExcludePathsNotice {
+    $html = Render-RealDeletionsHtml -Files @() -Title 'Excluded Test' -ExcludedPaths @('docs/internal', '.cache')
+    Assert-Equals -TestName 'Test-ExcludePathsNotice:Present' -Expected $true -Actual ($html.Contains('<div class="notice">Excluded from this report: docs/internal, .cache</div>'))
 }
 
 Test-ParseColorMovedDiff
 Test-MarkRepoDuplicates
 Test-RenderRealDeletionsHtml
+Test-ExcludePathsNotice
 
 Write-Output "Tests completed: $($script:Passed) passed, $($script:Failed) failed."
 if ($script:Failed -gt 0) { exit 1 }

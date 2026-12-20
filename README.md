@@ -52,3 +52,6 @@ pwsh -NoProfile -File .\scripts\Register-DailyTask.ps1 -TaskName "GitRealDeletio
 ## In Testing
 
 - Initial public release (`v0.1`) with cross-file move filtering, optional repo-wide duplicate detection, self-contained HTML viewer, and Windows Task Scheduler registration.
+
+## More Tools
+- Browse all my open-source developer, Windows & Antigravity tools at [silidev.github.io](https://silidev.github.io/).

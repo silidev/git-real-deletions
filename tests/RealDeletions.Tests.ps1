@@ -3,6 +3,7 @@ $ErrorActionPreference = 'Stop'
 $repoRoot = Split-Path -Parent $PSScriptRoot
 . (Join-Path $repoRoot 'lib\DiffParser.ps1')
 . (Join-Path $repoRoot 'lib\DuplicateChecker.ps1')
+. (Join-Path $repoRoot 'lib\SimilarityMatcher.ps1')
 . (Join-Path $repoRoot 'lib\HtmlRenderer.ps1')
 
 $script:TestFilePath = $PSCommandPath
@@ -101,6 +102,43 @@ function Test-RenderRealDeletionsHtml {
     Assert-Equals -TestName 'Test-RenderHtml:NoExcludedNoticeByDefault' -Expected $false -Actual ($html.Contains('Excluded from this report:'))
 }
 
+function Test-MatchSimilarLines {
+    $esc = [char]27
+    $lines = @(
+        "diff --git a/notes/doc.md b/notes/doc.md",
+        "$esc[36m@@ -1,4 +1,6 @@$esc[m",
+        "$esc[31m-- 2026: Store backup codes in the secure draft folder.$esc[m",
+        "$esc[31m-- 2026: Recovery only works with a backup code! A code alone is not enough.$esc[m",
+        "$esc[31m-- Completely removed unrelated note that disappears.$esc[m",
+        "$esc[32m+## Section A$esc[m",
+        "$esc[32m+- 2026: Store backup codes in the ==secure draft folder==.$esc[m",
+        "$esc[32m+## Section B$esc[m",
+        "$esc[32m+- 2026: Recovery only works with a backup code. A code alone is not enough.$esc[m",
+        "diff --git a/notes/other.md b/notes/other.md",
+        "$esc[36m@@ -1,1 +1,1 @@$esc[m",
+        "$esc[31m-- Paragraph moved across files with tiny wording tweak here.$esc[m",
+        "diff --git a/notes/dest.md b/notes/dest.md",
+        "$esc[36m@@ -1,1 +1,1 @@$esc[m",
+        "$esc[32m+- Paragraph moved across files with tiny wording tweak now.$esc[m"
+    )
+    $files = Parse-ColorMovedDiff -Lines $lines
+    $matched = Match-SimilarLines -Files $files
+
+    Assert-Equals -TestName 'Test-MatchSimilarLines:File0RealRemoved' -Expected 1 -Actual $matched[0].realRemoved
+    Assert-Equals -TestName 'Test-MatchSimilarLines:File0ModifiedCount' -Expected 2 -Actual $matched[0].modifiedCount
+    Assert-Equals -TestName 'Test-MatchSimilarLines:Line0Kind' -Expected 'modified' -Actual $matched[0].hunks[0].lines[0].kind
+    Assert-Equals -TestName 'Test-MatchSimilarLines:Line1Kind' -Expected 'modified' -Actual $matched[0].hunks[0].lines[1].kind
+    Assert-Equals -TestName 'Test-MatchSimilarLines:Line2StaysRemoved' -Expected 'removed' -Actual $matched[0].hunks[0].lines[2].kind
+    Assert-Equals -TestName 'Test-MatchSimilarLines:CrossFileRealRemoved' -Expected 0 -Actual $matched[1].realRemoved
+    Assert-Equals -TestName 'Test-MatchSimilarLines:CrossFileModified' -Expected 1 -Actual $matched[1].modifiedCount
+    Assert-Equals -TestName 'Test-MatchSimilarLines:CrossFileTarget' -Expected 'notes/dest.md' -Actual $matched[1].hunks[0].lines[0].movedToPath
+
+    $html = Render-RealDeletionsHtml -Files $matched -Title 'Sim Test'
+    Assert-Equals -TestName 'Test-MatchSimilarLines:HtmlHasInlineAdd' -Expected $true -Actual ($html.Contains('<ins class="idiff-add">==</ins>'))
+    Assert-Equals -TestName 'Test-MatchSimilarLines:HtmlHasInlineDel' -Expected $true -Actual ($html.Contains('<del class="idiff-del">!</del>'))
+    Assert-Equals -TestName 'Test-MatchSimilarLines:HtmlHasToggleModified' -Expected $true -Actual ($html.Contains('id="toggleModified" checked'))
+}
+
 function Test-ExcludePathsNotice {
     $html = Render-RealDeletionsHtml -Files @() -Title 'Excluded Test' -ExcludedPaths @('docs/internal', '.cache')
     Assert-Equals -TestName 'Test-ExcludePathsNotice:Present' -Expected $true -Actual ($html.Contains('<div class="notice">Excluded from this report: docs/internal, .cache</div>'))
@@ -108,6 +146,7 @@ function Test-ExcludePathsNotice {
 
 Test-ParseColorMovedDiff
 Test-MarkRepoDuplicates
+Test-MatchSimilarLines
 Test-RenderRealDeletionsHtml
 Test-ExcludePathsNotice
 

@@ -15,6 +15,7 @@ $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot 'lib\DiffParser.ps1')
 . (Join-Path $PSScriptRoot 'lib\DuplicateChecker.ps1')
+. (Join-Path $PSScriptRoot 'lib\SimilarityMatcher.ps1')
 . (Join-Path $PSScriptRoot 'lib\HtmlRenderer.ps1')
 
 $resolvedRepo = (Resolve-Path -LiteralPath $RepoPath).Path
@@ -70,6 +71,7 @@ $files = Parse-ColorMovedDiff -Lines $rawLines
 if ($CheckRepoDuplicates) {
     $files = Mark-RepoDuplicates -Files $files -RepoPath $resolvedRepo
 }
+$files = Match-SimilarLines -Files $files
 
 $repoName = Split-Path -Leaf $resolvedRepo
 $shortFrom = $fromSha.Substring(0, 7)
@@ -85,15 +87,16 @@ if ($outDir -and -not (Test-Path -LiteralPath $outDir)) {
 [System.IO.File]::WriteAllText($OutputPath, $html, [System.Text.UTF8Encoding]::new($false))
 Save-RunState -Path $StateFile -CommitSha $toSha
 
-$totalDel = 0; $totalDup = 0; $totalMov = 0; $totalAdd = 0
+$totalDel = 0; $totalMod = 0; $totalDup = 0; $totalMov = 0; $totalAdd = 0
 foreach ($f in $files) {
     $totalDel += $f.realRemoved
+    $totalMod += $f.modifiedCount
     $totalDup += $f.duplicateRemoved
     $totalMov += $f.movedOld
     $totalAdd += $f.realAdded
 }
 
-Write-Output "RealRemoved: $totalDel | DuplicateRemoved: $totalDup | Moved: $totalMov | Added: $totalAdd | Output: $OutputPath"
+Write-Output "RealRemoved: $totalDel | Modified: $totalMod | DuplicateRemoved: $totalDup | Moved: $totalMov | Added: $totalAdd | Output: $OutputPath"
 
 if ($OpenBrowser -and ($totalDel -gt 0 -or $AlwaysOpen)) {
     $uri = ([System.Uri]::new((Resolve-Path -LiteralPath $OutputPath).Path)).AbsoluteUri
